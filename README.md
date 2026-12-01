@@ -50,3 +50,28 @@ Crash a worker during a bounded request sequence; verify sibling isolation and d
 
 Suggested layout (adapt to existing code): `src/` domain and adapters, `tests/` fixtures and negative cases, `formal/` models and assumptions, `bench/` pinned workloads, `docs/` architecture and evidence. See [application conformance](https://github.com/atto-poc/atto-poc-conformance) and [Atto specification](https://github.com/atto-lang/atto-spec).
 <!-- /atto-poc-roadmap-v1 -->
+
+<!-- atto-poc-implementation-v2 -->
+## Detailed implementation design (proposed)
+
+### Component ownership and interfaces
+Supervisor tree; cluster membership; router/shard registry; worker generations; bounded mailbox. Define typed operations and explicit success/error results; keep mutable domain state actor-local. Interfaces are planned, not claims of existing APIs.
+
+### Implementation algorithm and sequencing
+Start a three-worker supervisor with a deterministic router. Assign monotonically increasing generation IDs and choose one-for-one restart with a fixed restart budget and virtual-clock window. Add membership epochs and rendezvous hashing only after local restart passes.
+
+### Reproducible acceptance scenario
+100 numbered requests; fail worker after request 40; assert healthy siblings retain state, each accepted request receives one terminal result, failed-generation replies are ignored. Then remove a node and check shard ownership convergence.
+
+### Formal verification obligations
+Model supervisor states Running/Stopping/Restarting/Exhausted and generation-tagged routing; check bounded restart count and no stale generation dispatch. Record the state space, fairness and failure assumptions, solver version, and counterexample traces. Model checking does not certify the compiled implementation without refinement evidence.
+
+### Performance experiment
+Measure restart latency, bounded queue occupancy and throughput before/after failure. Compare against a deterministic single-process baseline using identical inputs; report raw samples, warmup, resource ceilings and exact source/compiler hashes.
+
+### Delivery gates
+- P1: implement a pure deterministic Atto fixture with a failing negative test and a package entry point.
+- P2: connect the actual actor/runtime adapter and run the scenario above; no host-only substitution.
+- P3: add fault injection and bounded formal checks; qualify applicable backends independently, then publish AOT/zero-guest-GC evidence only when measured.
+- Record unsupported capabilities in canonical compiler/runtime issues. Existing README status remains authoritative.
+<!-- /atto-poc-implementation-v2 -->
