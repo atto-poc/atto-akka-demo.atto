@@ -6,5 +6,6 @@ assert.deepEqual(WebAssembly.Module.imports(mod),[]);
 const instance=await WebAssembly.instantiate(mod,{});
 assert.equal(typeof instance.exports.main,'function');
 const result=instance.exports.main();
-assert(result===42||result===42n);
+assert.equal(result,42n);
+assert.equal(instance.exports.panic_code.value,0);
 console.log('PASS Wasm guest return 42');
