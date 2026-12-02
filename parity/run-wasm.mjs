@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const bytes=readFileSync(process.argv[2]);
+const mod=await WebAssembly.compile(bytes);
+assert.deepEqual(WebAssembly.Module.imports(mod),[]);
+const instance=await WebAssembly.instantiate(mod,{});
+assert.equal(typeof instance.exports.main,'function');
+const result=instance.exports.main();
+assert(result===42||result===42n);
+console.log('PASS Wasm guest return 42');
