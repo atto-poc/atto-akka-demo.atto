@@ -80,3 +80,10 @@ jobs:
           test "$(git hash-object formal/physical-retirement.mjs)" = 350cd70187a0815b5a694bae5affb4a1f321411d
           node --version
           node formal/physical-retirement.mjs
+      - name: Prove inductive retirement contract
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/retirement.smt2)" = bf098d7dce2a463e4343aef3ee293e25c6c24359
+          z3 formal/retirement.smt2 | tee "$RUNNER_TEMP/retirement-actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/retirement-expected"
+          diff -u "$RUNNER_TEMP/retirement-expected" "$RUNNER_TEMP/retirement-actual"
