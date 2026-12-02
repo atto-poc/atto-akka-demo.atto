@@ -74,3 +74,9 @@ jobs:
           cat "$RUNNER_TEMP/actual"
           printf '%s\n' unsat unsat unsat unsat unsat sat > "$RUNNER_TEMP/expected"
           diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+      - name: Verify acknowledged physical retirement reference
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/physical-retirement.mjs)" = 350cd70187a0815b5a694bae5affb4a1f321411d
+          node --version
+          node formal/physical-retirement.mjs
