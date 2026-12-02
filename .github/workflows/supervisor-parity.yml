@@ -9,7 +9,7 @@ permissions:
 jobs:
   scalar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +43,7 @@ jobs:
           test "$(git -C poc rev-parse HEAD)" = "$GUEST_SHA"
           git -C compiler rev-parse 'HEAD^{tree}'
           git -C poc rev-parse 'HEAD^{tree}'
-          sha256sum poc/parity/supervisor-*.atto
+          sha256sum poc/parity/supervisor-*.atto poc/parity/retirement-*.atto
           rustc --version
           clang --version
           node --version
@@ -63,7 +63,7 @@ jobs:
           test "$rc" = 1
           test -s "$work/negative.log"
           test ! -e "$work/negative.out"
-          for fixture in supervisor-1 supervisor-2 supervisor-3 supervisor-4; do
+          for fixture in supervisor-1 supervisor-2 supervisor-3 supervisor-4 retirement-1 retirement-2 retirement-3 retirement-4 retirement-5 retirement-6 retirement-7 retirement-8 retirement-9; do
             source="$PWD/poc/parity/$fixture.atto"
             if [[ "$COMPILER_BIN" == attoc ]]; then
               timeout 60 "$bin" "$source" -o "$work/$fixture.wasm"
