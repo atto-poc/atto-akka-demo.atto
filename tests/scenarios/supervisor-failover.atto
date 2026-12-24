@@ -1,0 +1,85 @@
+// Scenario: supervisor restart budget and generation fencing, guest-side.
+//
+// Mirrors the owner-local supervision model exercised by src/main.atto and
+// the supervisor-ledger proofs under formal/: a supervised worker admits at
+// most one in-flight request per generation, a crash drops the outstanding
+// request and bumps the generation, and once the restart budget is exhausted
+// the worker becomes terminal. Only the current generation's ticket is ever
+// accepted, so stale requests and stale completions are rejected.
+
+define class Supervised as
+  let int generation = 1;
+  let int restarts = 0;
+  let int alive = 1;
+  let int pending = 0;
+  let int completed = 0;
+  let int dropped = 0;
+
+  pub submit(mut self Supervised)(int token,int request): bool {
+    if self.alive == 0 || token != self.generation || self.pending != 0; do
+      return false;
+    fi
+    self.pending = request;
+    return true;
+  }
+  pub complete(mut self Supervised)(int token,int request): bool {
+    if self.alive == 0 || token != self.generation || request != self.pending; do
+      return false;
+    fi
+    self.pending = 0;
+    self.completed = self.completed + 1;
+    return true;
+  }
+  pub crash(mut self Supervised)(int token): bool {
+    if self.alive == 0 || token != self.generation; do
+      return false;
+    fi
+    if self.pending != 0; do
+      self.pending = 0;
+      self.dropped = self.dropped + 1;
+    fi
+    if self.restarts == 1; do
+      self.alive = 0;
+    else
+      self.restarts = self.restarts + 1;
+      self.generation = self.generation + 1;
+    fi
+    return true;
+  }
+  pub fnc epoch(): int { return self.generation; }
+  pub fnc running(): int { return self.alive; }
+  pub fnc successes(): int { return self.completed; }
+  pub fnc losses(): int { return self.dropped; }
+end
+
+pub fnc expect(bool ok, String what): void {
+  if !ok; do rt fail(what); fi
+}
+
+pub fnc verify(): void {
+  let mut Supervised worker = new Supervised();
+
+  expect(worker.submit(1, 7), "admission in first generation");
+  expect(!worker.complete(2, 7), "stale completion token rejected");
+  expect(worker.complete(1, 7), "completion in current generation");
+
+  expect(worker.submit(1, 8), "second admission");
+  expect(worker.crash(1), "crash drops outstanding work");
+  expect(worker.epoch() == 2 && worker.losses() == 1, "generation bumps on restart");
+  expect(!worker.complete(1, 8), "pre-crash completion is stale");
+
+  expect(worker.submit(2, 9), "admission after restart");
+  expect(worker.complete(2, 9), "completion after restart");
+
+  expect(worker.crash(2), "restart budget exhausted");
+  expect(worker.running() == 0, "worker becomes terminal");
+  expect(!worker.submit(3, 10) && !worker.complete(2, 9) && !worker.crash(2),
+    "terminal worker rejects everything");
+
+  expect(worker.successes() == 2 && worker.losses() == 1, "request conservation");
+}
+
+pub fnc main(): void {
+  verify();
+  stdio.stdout.println("PASS supervisor-failover");
+}
